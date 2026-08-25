@@ -11,17 +11,23 @@ jobs:
       - name: Send Feishu notification
         env:
           FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          FEISHU_SECRET: ${{ secrets.FEISHU_SECRET }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_URL: ${{ github.event.pull_request.html_url }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           python3 - <<'PY'
-          import json, os, urllib.request
+          import json, os, time, hmac, hashlib, base64, urllib.request
+
           title = os.environ["PR_TITLE"]
           url = os.environ["PR_URL"]
           author = os.environ["PR_AUTHOR"]
+          secret = os.environ.get("FEISHU_SECRET", "")
+
+          timestamp = str(round(time.time()))
           card = {
             "msg_type": "interactive",
+            "timestamp": timestamp,
             "card": {
               "config": {"wide_screen": True},
               "header": {"title": {"tag": "plain_text", "content": "🔔 新 Pull Request"}},
@@ -31,6 +37,12 @@ jobs:
               ]
             }
           }
+
+          if secret:
+            string_to_sign = timestamp + "\n" + secret
+            hmac_code = hmac.new(secret.encode("utf-8"), string_to_sign.encode("utf-8"), digestmod=hashlib.sha256).digest()
+            card["sign"] = base64.b64encode(hmac_code).decode("utf-8")
+
           req = urllib.request.Request(
             os.environ["FEISHU_WEBHOOK"],
             data=json.dumps(card).encode("utf-8"),
