@@ -1,0 +1,32 @@
+name: opencode-review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run OpenCode Review
+        uses: anomalyco/opencode/github@latest
+        env:
+          MIMO_API_KEY: ${{ secrets.MIMO_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: mimo/mimo-v2.5
+          agent: review
+          use_github_token: true
+          prompt: |
+            请审查这个 Pull Request，只做评论、不要修改代码、不要 push：
+            - 检查代码质量与潜在 bug
+            - 评估是否违反团队规范
+            - 给出具体、可执行的改进建议
+            - 若没问题，明确说明 LGTM

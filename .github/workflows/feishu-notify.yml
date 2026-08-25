@@ -1,0 +1,40 @@
+name: feishu-notify
+on:
+  pull_request:
+    types: [opened]
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Send Feishu notification
+        env:
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          title = os.environ["PR_TITLE"]
+          url = os.environ["PR_URL"]
+          author = os.environ["PR_AUTHOR"]
+          card = {
+            "msg_type": "interactive",
+            "card": {
+              "config": {"wide_screen": True},
+              "header": {"title": {"tag": "plain_text", "content": "🔔 新 Pull Request"}},
+              "elements": [
+                {"tag": "div", "text": {"tag": "lark_md", "content": f"**{title}**\n\n作者：{author}\n\n状态：等待 Review"}},
+                {"tag": "action", "actions": [{"tag": "button", "text": {"tag": "plain_text", "content": "查看 PR"}, "type": "primary", "url": url}]}
+              ]
+            }
+          }
+          req = urllib.request.Request(
+            os.environ["FEISHU_WEBHOOK"],
+            data=json.dumps(card).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+          )
+          print(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+          PY

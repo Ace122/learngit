@@ -21,9 +21,9 @@
       "permission": { "edit": "allow", "bash": "allow" }
     },
     "review": {
-      "mode": "subagent",
+      "mode": "primary",
       "model": "mimo/mimo-v2.5",
-      "permission": { "edit": "deny" }
+      "permission": { "edit": "deny", "bash": "deny" }
     }
   }
 }
